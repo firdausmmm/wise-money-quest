@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wise Money Quest — Kalkulator Pengeluaran Gamified</title>
+<style>
+  :root{
+    --bg1:#f6f3ff; --bg2:#eef7ff; --bg3:#fff4e8;
+    --ink:#1f2440; --muted:#7b819e;
+    --purple:#7c5cff; --pink:#ff5fa2; --green:#14b88a; --orange:#ff9f43; --blue:#3b82f6; --red:#ef4444;
+    --card:rgba(255,255,255,.85); --shadow:0 18px 45px rgba(60,50,120,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1000px 600px at 8% -5%, #e7dcff 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, #d9f0ff 0%, transparent 55%),
+      radial-gradient(800px 600px at 50% 110%, #ffe9d6 0%, transparent 60%),
+      linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    background:linear-gradient(120deg,#7c5cff 0%,#a45bff 45%,#ff5fa2 100%);
+    border-radius:26px;padding:26px 28px;color:#fff;box-shadow:var(--shadow);
+  }
+  .hero:after{
+    content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;
+    background:rgba(255,255,255,.12);box-shadow:-90px 120px 0 rgba(255,255,255,.08);
+  }
+  .hero h1{margin:0;font-size:26px;letter-spacing:.3px;display:flex;align-items:center;gap:10px}
+  .hero p{margin:8px 0 0;opacity:.92;font-size:14px;max-width:620px}
+  .levelstrip{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;position:relative;z-index:2}
+  .chip{
+    display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(6px);
+    padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600
+  }
+  .xpbar{height:8px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden;width:180px}
+  .xpfill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ffe08a,#fff);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+
+  /* ---------- CARDS ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+  .card{background:var(--card);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.7);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+  .card .sub{color:var(--muted);font-size:12.5px;margin:0 0 18px}
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 0 6px;letter-spacing:.3px}
+  .money{position:relative}
+  .money span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--purple)}
+  input[type=number]{
+    width:100%;padding:13px 14px 13px 40px;border-radius:13px;border:2px solid #e6e2f5;
+    background:#fff;font-size:16px;font-weight:700;color:var(--ink);outline:none;transition:.2s
+  }
+  input[type=number]:focus{border-color:var(--purple);box-shadow:0 0 0 4px rgba(124,92,255,.12)}
+  input[type=range]{width:100%;accent-color:var(--purple);cursor:pointer}
+  .ratioVal{font-size:34px;font-weight:900;color:var(--purple);line-height:1}
+  .ratioHead{display:flex;align-items:flex-end;justify-content:space-between;margin-top:10px}
+  .ratioHead small{color:var(--muted);font-size:12px}
+  .presets{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .preset{border:1.5px solid #e6e2f5;background:#fff;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;color:var(--muted);transition:.2s}
+  .preset:hover,.preset.active{border-color:var(--purple);color:var(--purple);background:#f5f1ff}
+
+  /* ---------- ALLOCATION ---------- */
+  .allocs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+  .alloc{border-radius:18px;padding:16px;color:#fff;position:relative;overflow:hidden;transform:translateY(0);transition:.25s}
+  .alloc:hover{transform:translateY(-4px)}
+  .alloc.needs{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+  .alloc.wants{background:linear-gradient(135deg,#ff9f43,#ff7b3d)}
+  .alloc.save{background:linear-gradient(135deg,#14b88a,#0e9c74)}
+  .alloc .ic{font-size:26px}
+  .alloc .lab{font-size:12px;opacity:.9;margin-top:6px;font-weight:700}
+  .alloc .nom{font-size:20px;font-weight:900;margin-top:3px;letter-spacing:.2px}
+  .alloc .pct{position:absolute;right:12px;top:12px;font-size:11px;background:rgba(255,255,255,.2);padding:3px 8px;border-radius:99px;font-weight:800}
+  .bar{height:6px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:12px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+
+  /* ---------- OVER SPEND ---------- */
+  .ospend{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .osbox{border:2px dashed #e6e2f5;border-radius:16px;padding:14px;background:#fbfaff}
+  .osbox .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .osbox .ttl{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .osbox input{width:120px;padding:9px 10px;border-radius:10px;border:1.5px solid #e6e2f5;font-weight:700;font-size:14px;outline:none;color:var(--ink)}
+  .osbox input:focus{border-color:var(--purple)}
+  .status{margin-top:10px;font-size:12px;font-weight:800;padding:7px 10px;border-radius:10px;text-align:center;transition:.3s;background:#eef1f6;color:var(--muted)}
+  .status.good{background:#e3f9f1;color:#0e9c74}
+  .status.bad{background:#ffeaea;color:#dc2626}
+  .hearts{font-size:20px;letter-spacing:3px;margin-top:14px;text-align:center}
+
+  /* ---------- BADGES ---------- */
+  .badges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+  .badge{text-align:center;padding:16px 8px;border-radius:18px;background:#f4f2fb;border:2px solid transparent;filter:grayscale(1);opacity:.45;transition:.35s}
+  .badge.on{filter:none;opacity:1;background:linear-gradient(160deg,#fff,#f3eeff);border-color:var(--purple);transform:translateY(-3px);box-shadow:0 10px 24px rgba(124,92,255,.18)}
+  .badge .em{font-size:30px}
+  .badge .nm{font-size:11.5px;font-weight:800;margin-top:6px}
+  .badge .ds{font-size:10px;color:var(--muted);margin-top:2px}
+
+  /* ---------- BUTTON ---------- */
+  .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}
+  button.claim{
+    border:0;cursor:pointer;color:#fff;font-weight:800;font-size:15px;
+    padding:14px 26px;border-radius:14px;
+    background:linear-gradient(120deg,#7c5cff,#ff5fa2);box-shadow:0 12px 26px rgba(124,92,255,.35);
+    transition:.2s
+  }
+  button.claim:hover{transform:translateY(-2px) scale(1.02)}
+  button.claim:active{transform:scale(.97)}
+  button.ghost{border:1.5px solid #e6e2f5;background:#fff;color:var(--muted);font-weight:700;padding:13px 18px;border-radius:13px;cursor:pointer}
+  .hint{font-size:12px;color:var(--muted)}
+
+  /* toast + confetti */
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,120px);background:#1f2440;color:#fff;padding:14px 22px;border-radius:14px;font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.3);z-index:50;opacity:0;transition:.4s;font-size:14px}
+  .toast.show{transform:translate(-50%,0);opacity:1}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:26px}
+
+  @media(max-width:760px){.grid,.ospend{grid-template-columns:1fr}.allocs{grid-template-columns:1fr}.badges{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:21px}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+
+  <!-- ============ HERO / GAMIFICATION HUD ============ -->
+  <section class="hero">
+    <h1>🎮 Wise Money Quest <span style="font-size:14px;font-weight:600;opacity:.85">Level 1</span></h1>
+    <p>Atur gaji, tentukan rasio menabung ala <b>ratio WISE 50/30/20</b>, lalu lawan <b>over-spend</b>. Selesaikan misi, kumpulkan XP, dan buka badge!</p>
+    <div class="levelstrip">
+      <div class="chip">⭐ Level <b id="lvl">1</b></div>
+      <div class="chip">✨ XP <b id="xp">0</b> / <b id="xpNext">100</b></div>
+      <div class="chip" style="flex:1;min-width:160px">
+        <div class="xpbar"><div class="xpfill" id="xpfill"></div></div>
+      </div>
+      <div class="chip">❤️ <b id="hearts">5</b>/5 Nyawa</div>
+      <div class="chip">🪙 Koin <b id="coins">0</b></div>
+    </div>
+  </section>
+
+  <!-- ============ INPUTS ============ -->
+  <div class="grid">
+    <section class="card">
+      <h2>💰 Pemasukan & Rasio</h2>
+      <p class="sub">Langkah 1 — Masukkan gaji/bulanan dan seberapa besar kamu mau menyisihkan.</p>
+
+      <label>Gaji / Pemasukan per Bulan (Rp)</label>
+      <div class="money"><span>Rp</span><input type="number" id="income" value="8000000" min="0" step="100000" placeholder="8000000" /></div>
+
+      <div class="ratioHead">
+        <label style="margin:0">Rasio Menabung / Investasi</label>
+        <div class="ratioVal" id="savePct">20%</div>
+      </div>
+      <input type="range" id="saveSlider" min="0" max="60" step="5" value="20" />
+      <div class="presets" id="presets">
+        <button class="preset" data-v="10">10% Santai</button>
+        <button class="preset active" data-v="20">20% WISE</button>
+        <button class="preset" data-v="30">30% Serius</button>
+        <button class="preset" data-v="50">50% Hardcore</button>
+      </div>
+      <p class="hint" style="margin-top:14px">💡 Rasio WISE membagi sisa pendapatan ke <b>Kebutuhan 50%</b> & <b>Keinginan 30%</b> (diskalakan otomatis saat kamu ubah rasio tabungan).</p>
+    </section>
+
+    <section class="card">
+      <h2>🛒 Actual Spending</h2>
+      <p class="sub">Langkah 2 — Catat pengeluaran nyatamu bulan ini untuk menguji over-spend.</p>
+
+      <label>Pengeluaran Kebutuhan aktual (Rp)</label>
+      <div class="money"><span>Rp</span><input type="number" id="actNeeds" value="3800000" min="0" step="50000" placeholder="0" /></div>
+
+      <label>Pengeluaran Keinginan aktual (Rp)</label>
+      <div class="money"><span>Rp</span><input type="number" id="actWants" value="2600000" min="0" step="50000" placeholder="0" /></div>
+
+      <div class="actions">
+        <button class="claim" id="claimBtn">🎯 Hitung & Klaim Hadiah!</button>
+        <button class="ghost" id="resetBtn">↺ Reset</button>
+      </div>
+      <p class="hint" style="margin-top:12px">Klik klaim untuk animasi, XP, koin, dan confetti 🎉</p>
+    </section>
+  </div>
+
+  <!-- ============ ALLOCATION RESULT ============ -->
+  <section class="card" style="margin-top:22px">
+    <h2>🧭 Pembagian Ala WISE</h2>
+    <p class="sub">Hasil alokasi otomatis berdasarkan pemasukan & rasio tabunganmu.</p>
+    <div class="allocs">
+      <div class="alloc needs">
+        <div class="pct" id="pctNeeds">50%</div>
+        <div class="ic">🏠</div>
+        <div class="lab">Kebutuhan (Needs)</div>
+        <div class="nom" id="nomNeeds">Rp 0</div>
+        <div class="bar"><i id="barNeeds"></i></div>
+      </div>
+      <div class="alloc wants">
+        <div class="pct" id="pctWants">30%</div>
+        <div class="ic">🍿</div>
+        <div class="lab">Keinginan (Wants)</div>
+        <div class="nom" id="nomWants">Rp 0</div>
+        <div class="bar"><i id="barWants"></i></div>
+      </div>
+      <div class="alloc save">
+        <div class="pct" id="pctSave">20%</div>
+        <div class="ic">🚀</div>
+        <div class="lab">Tabung / Investasi</div>
+        <div class="nom" id="nomSave">Rp 0</div>
+        <div class="bar"><i id="barSave"></i></div>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:14px" id="summary">—</p>
+  </section>
+
+  <!-- ============ OVER SPEND CHECKER ============ -->
+  <div class="grid" style="margin-top:22px">
+    <section class="card">
+      <h2>🚨 Over-Spend Detector</h2>
+      <p class="sub">Bandingkan budget WISE vs pengeluaran aktualmu.</p>
+      <div class="ospend">
+        <div class="osbox">
+          <div class="row"><div class="ttl">🏠 Kebutuhan</div><input type="number" id="actNeeds2" value="3800000" min="0" /></div>
+          <div class="status" id="stNeeds">Belum dihitung</div>
+        </div>
+        <div class="osbox">
+          <div class="row"><div class="ttl">🍿 Keinginan</div><input type="number" id="actWants2" value="2600000" min="0" /></div>
+          <div class="status" id="stWants">Belum dihitung</div>
+        </div>
+      </div>
+      <div class="hearts" id="heartsRow">❤️❤️❤️❤️❤️</div>
+    </section>
+
+    <section class="card">
+      <h2>🏆 Achievement Hall</h2>
+      <p class="sub">Buka badge dengan memenuhi syarat di bawah ini.</p>
+      <div class="badges" id="badges">
+        <div class="badge" data-b="start"><div class="em">🌱</div><div class="nm">Penabung Pemula</div><div class="ds">Tabung ≥ 10%</div></div>
+        <div class="badge" data-b="wise"><div class="em">⚖️</div><div class="nm">WISE Warrior</div><div class="ds">Tabung ≥ 20%</div></div>
+        <div class="badge" data-b="invest"><div class="em">📈</div><div class="nm">Investor</div><div class="ds">Tabung ≥ 30%</div></div>
+        <div class="badge" data-b="boss"><div class="em">👑</div><div class="nm">Budget Boss</div><div class="ds">Aman + tabung ≥20%</div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="foot">Dibuat untuk keperluan preview lokal • Wise Money Quest • rasio 50/30/20 yang dapat disesuaikan</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const Rp = v => "Rp " + Math.round(v).toLocaleString("id-ID");
+  const num = el => { const n = parseFloat(el.value.replace(/[^\d]/g,"")) || 0; return n; };
+  const $ = id => document.getElementById(id);
+
+  const els = {
+    income:$("income"), slider:$("saveSlider"), savePct:$("savePct"),
+    actNeeds:$("actNeeds"), actWants:$("actWants"),
+    actNeeds2:$("actNeeds2"), actWants2:$("actWants2"),
+    nomNeeds:$("nomNeeds"), nomWants:$("nomWants"), nomSave:$("nomSave"),
+    pctNeeds:$("pctNeeds"), pctWants:$("pctWants"), pctSave:$("pctSave"),
+    barNeeds:$("barNeeds"), barWants:$("barWants"), barSave:$("barSave"),
+    stNeeds:$("stNeeds"), stWants:$("stWants"), heartsRow:$("heartsRow"),
+    summary:$("summary"), lvl:$("lvl"), xp:$("xp"), xpNext:$("xpNext"),
+    xpfill:$("xpfill"), hearts:$("hearts"), coins:$("coins"), toast:$("toast")
+  };
+
+  let game = { xp:0, level:1, coins:0 };
+  let lastData = null;
+
+  function ratios(save){
+    const rest = 100 - save;
+    return { save, needs: rest * (50/80), wants: rest * (30/80) };
+  }
+
+  // sinkronkan dua input actual
+  function syncActual(src, dst){
+    dst.value = src.value;
+    recalc();
+  }
+  els.actNeeds.addEventListener("input", ()=>syncActual(els.actNeeds, els.actNeeds2));
+  els.actWants.addEventListener("input", ()=>syncActual(els.actWants, els.actWants2));
+  els.actNeeds2.addEventListener("input", ()=>syncActual(els.actNeeds2, els.actNeeds));
+  els.actWants2.addEventListener("input", ()=>syncActual(els.actWants2, els.actWants));
+
+  function recalc(){
+    const income = num(els.income);
+    const r = ratios(parseFloat(els.slider.value));
+    const needs = income * r.needs/100, wants = income * r.wants/100, save = income * r.save/100;
+    els.savePct.textContent = r.save + "%";
+    els.pctNeeds.textContent = r.needs.toFixed(0)+"%";
+    els.pctWants.textContent = r.wants.toFixed(0)+"%";
+    els.pctSave.textContent = r.save.toFixed(0)+"%";
+    animateNum(els.nomNeeds, needs);
+    animateNum(els.nomWants, wants);
+    animateNum(els.nomSave, save);
+    els.barNeeds.style.width = Math.min(100,r.needs*2)+"%";
+    els.barWants.style.width = Math.min(100,r.wants*3.3)+"%";
+    els.barSave.style.width = Math.min(100,r.save*5)+"%";
+
+    const an = num(els.actNeeds), aw = num(els.actWants);
+    setStatus(els.stNeeds, an, needs);
+    setStatus(els.stWants, aw, wants);
+
+    const overNeeds = an - needs, overWants = aw - wants;
+    let alive = 5;
+    if(overNeeds > 0) alive--;
+    if(overWants > 0) alive--;
+    if(income <= 0) alive = 5;
+    els.heartsRow.textContent = "❤️".repeat(Math.max(0,alive)) + "🖤".repeat(5-Math.max(0,alive));
+
+    els.summary.textContent = income>0
+      ? `Dari ${Rp(income)}/bulan, kamu menyisihkan ${Rp(save)} (${r.save}%) untuk masa depan, dengan budget kebutuhan ${Rp(needs)} dan keinginan ${Rp(wants)}.`
+      : "Masukkan pemasukan untuk melihat alokasi WISE-mu.";
+
+    lastData = { income, r, needs, wants, save, an, aw, overNeeds, overWants, alive };
+  }
+
+  function setStatus(el, actual, budget){
+    if(budget <= 0){ el.className="status"; el.textContent="Masukkan pemasukan dulu"; return; }
+    const diff = budget - actual;
+    if(diff >= 0){ el.className="status good"; el.textContent = `✅ Sisa ${Rp(diff)} — Aman!`; }
+    else{ el.className="status bad"; el.textContent = `⚠️ Over ${Rp(-diff)} — Rem!`; }
+  }
+
+  function animateNum(el, target){
+    const from = parseFloat(el.dataset.val||"0");
+    el.dataset.val = target;
+    const t0 = performance.now(), dur = 550;
+    function step(t){
+      const p = Math.min(1,(t-t0)/dur);
+      const e = 1-Math.pow(1-p,3);
+      el.textContent = Rp(from + (target-from)*e);
+      if(p<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // presets
+  $("presets").addEventListener("click", e=>{
+    const b = e.target.closest(".preset"); if(!b) return;
+    document.querySelectorAll(".preset").forEach(p=>p.classList.remove("active"));
+    b.classList.add("active");
+    els.slider.value = b.dataset.v;
+    recalc();
+  });
+  els.slider.addEventListener("input", ()=>{
+    document.querySelectorAll(".preset").forEach(p=>p.classList.toggle("active", p.dataset.v===els.slider.value));
+    recalc();
+  });
+  els.income.addEventListener("input", recalc);
+
+  // ---------- GAME ----------
+  function addXp(n){
+    game.xp += n;
+    while(game.xp >= 100){ game.xp -= 100; game.level++; }
+    coinsFromXp(n);
+    updateHud();
+  }
+  function coinsFromXp(n){ game.coins += Math.round(n*0.6); }
+  function updateHud(){
+    els.xp.textContent = game.xp;
+    els.xpNext.textContent = 100;
+    els.lvl.textContent = game.level;
+    els.coins.textContent = game.coins;
+    els.xpfill.style.width = game.xp + "%";
+  }
+
+  function claim(){
+    recalc();
+    const d = lastData;
+    if(!d || d.income <= 0){ toast("⚠️ Isi pemasukan dulu, pemuda!"); return; }
+    let gained = Math.round(d.r.save * 1.2) + 10; // xp dari rasio menabung
+    let alive = d.alive;
+    if(d.overNeeds <= 0) gained += 20;
+    if(d.overWants <= 0) gained += 20;
+    if(alive < 5) gained = Math.max(5, gained - 15*(5-alive));
+    addXp(gained);
+
+    // badge logic
+    const on = { start:d.r.save>=10, wise:d.r.save>=20, invest:d.r.save>=30,
+                 boss: d.r.save>=20 && d.overNeeds<=0 && d.overWants<=0 && d.income>0 };
+    document.querySelectorAll(".badge").forEach(b=>{
+      const justOn = on[b.dataset.b] && !b.classList.contains("on");
+      b.classList.toggle("on", on[b.dataset.b]);
+      if(justOn){ setTimeout(()=>toast("🏆 Badge terbuka: "+b.querySelector(".nm").textContent+"!"), 350); }
+    });
+
+    if(alive === 5 && d.r.save>=20){ launchConfetti(); toast(`🎉 Misi selesai! +${gained} XP, +${Math.round(gained*0.6)} koin. Budget Boss!`); }
+    else if(alive === 5){ launchConfetti(); toast(`✨ Mantap! +${gained} XP. Pertahankan!`); }
+    else { toast(`💪 +${gained} XP. Masih ada over-spend — coba again next month!`); }
+  }
+
+  function toast(msg){
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>els.toast.classList.remove("show"), 3200);
+  }
+
+  // ---------- CONFETTI ----------
+  const canvas = $("confetti"), ctx = canvas.getContext("2d");
+  let particles = [], raf = null;
+  function sizeCanvas(){ canvas.width = innerWidth*devicePixelRatio; canvas.height = innerHeight*devicePixelRatio; ctx.scale(devicePixelRatio,devicePixelRatio); }
+  addEventListener("resize", sizeCanvas); sizeCanvas();
+  function launchConfetti(){
+    const colors = ["#7c5cff","#ff5fa2","#14b88a","#ff9f43","#3b82f6","#ffe08a"];
+    particles = [];
+    for(let i=0;i<160;i++){
+      particles.push({
+        x: innerWidth*(0.2+Math.random()*0.6), y: innerHeight*0.35,
+        vx:(Math.random()-.5)*9, vy: -Math.random()*13-5,
+        g:.28, s:5+Math.random()*7, c:colors[i%colors.length],
+        r:Math.random()*Math.PI, vr:(Math.random()-.5)*.3, life:1
+      });
+    }
+    cancelAnimationFrame(raf);
+    (function tick(){
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+      let alive=false;
+      particles.forEach(p=>{
+        p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.life-=.006;
+        if(p.life>0 && p.y<innerHeight+30){
+          alive=true; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+          ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.c;
+          ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6); ctx.restore();
+        }
+      });
+      if(alive) raf=requestAnimationFrame(tick); else ctx.clearRect(0,0,innerWidth,innerHeight);
+    })();
+  }
+
+  $("claimBtn").addEventListener("click", claim);
+  $("resetBtn").addEventListener("click", ()=>{
+    els.income.value=8000000; els.slider.value=20; els.actNeeds.value=3800000; els.actWants.value=2600000;
+    els.actNeeds2.value=3800000; els.actWants2.value=2600000;
+    document.querySelectorAll(".preset").forEach(p=>p.classList.toggle("active",p.dataset.v==="20"));
+    game={xp:0,level:1,coins:0};
+    document.querySelectorAll(".badge").forEach(b=>b.classList.remove("on"));
+    updateHud(); recalc(); toast("↺ Reset selesai. Semangat lagi!");
+  });
+
+  updateHud();
+  recalc();
+})();
+</script>
+</body>
+</html>
